@@ -17,7 +17,7 @@
       class="sort-item w-full md:w-[calc(50%-0.75rem)]">
     <div class="card-base animated-border p-6 rounded-2xl backdrop-blur-sm animate-fade"
          :class="cardBorderClass(monitor.status)"
-         @mouseenter="$event.target.classList.add('hovered')"
+         @mouseenter="$event.currentTarget.classList.add('hovered')"
     >
       <!-- 卡片头部：标题和状态指示器 -->
       <div class="flex items-start sm:items-center justify-between gap-3 sm:gap-4 mb-6">
@@ -259,10 +259,10 @@
             <div v-if="rtLoading" class="h-full flex items-center justify-center">
               <Icon icon="svg-spinners:180-ring-with-bg" class="w-10 h-10 text-gray-400" />
             </div>
-            <div v-else-if="rtCountdown > 0 || rtError" class="h-full flex flex-col items-center justify-center gap-3 px-4 text-center">
+            <div v-else-if="rtCountdown > 0 || rtErrorKey" class="h-full flex flex-col items-center justify-center gap-3 px-4 text-center">
               <Icon icon="carbon:warning-filled" class="w-10 h-10 text-amber-500" />
               <p class="text-sm text-gray-600 dark:text-gray-400">
-                {{ rtCountdown > 0 ? t('error.rateLimitWait', { seconds: rtCountdown }) : rtError }}
+                {{ rtCountdown > 0 ? t('error.rateLimitWait', { seconds: rtCountdown }) : t(rtErrorKey) }}
               </p>
             </div>
             <div v-else-if="!selectedMonitor?.stats?.avgResponseTime"
@@ -317,9 +317,9 @@ const statusBadgeClass = (s) => ({
   green: 'bg-green-50 dark:bg-green-900/30 text-green-600 dark:text-green-400'
 }[statusTone(s)])
 const cardBorderClass = (s) => ({
-  yellow: 'after:border-yellow-500/50 dark:after:border-yellow-400/50',
-  red: 'after:border-red-500/50 dark:after:border-red-400/50',
-  green: 'after:border-green-500/50 dark:after:border-green-400/50'
+  yellow: '[--border-anim-color:theme(colors.yellow.500/50)] dark:[--border-anim-color:theme(colors.yellow.400/50)]',
+  red: '[--border-anim-color:theme(colors.red.500/50)] dark:[--border-anim-color:theme(colors.red.400/50)]',
+  green: '[--border-anim-color:theme(colors.green.500/50)] dark:[--border-anim-color:theme(colors.green.400/50)]'
 }[statusTone(s)])
 
 const TONE_CLS = {
@@ -387,7 +387,8 @@ const selectedMonitor = ref(null)
 const isMobile = ref(window.innerWidth < 768)
 const modalMounted = ref(false)
 const rtLoading = ref(false)
-const rtError = ref('')
+const rtErrorKey = ref('')
+const clearRtError = () => { rtErrorKey.value = '' }
 const rtCountdown = ref(0)
 let rtTimer = null, rtReqId = 0
 
@@ -408,7 +409,7 @@ const openResponseTimeModal = async (monitor) => {
   selectedMonitor.value = monitor
   modalMounted.value = true
   showResponseTimeModal.value = true
-  rtError.value = ''
+  clearRtError()
   stopRtCountdown()
   if (monitor.responseTimeStats) return
   rtLoading.value = true
@@ -419,11 +420,11 @@ const openResponseTimeModal = async (monitor) => {
       const patched = patchResponseTimeStats(monitor, stats)
       emit('update-monitor', patched)
       selectedMonitor.value = patched
-    } else rtError.value = t('common.noData')
+    } else rtErrorKey.value = 'common.noData'
   } catch (e) {
     if (reqId !== rtReqId) return
     if (isRateLimit(e)) startRtCountdown(e.retryAfter || 60)
-    else rtError.value = e.message || t('error.fetchFailed')
+    else rtErrorKey.value = 'error.fetchFailed'
   } finally {
     if (reqId === rtReqId) rtLoading.value = false
   }
@@ -433,7 +434,7 @@ const closeModal = () => { rtReqId++; showResponseTimeModal.value = false }
 const onAfterLeave = () => {
   modalMounted.value = false
   stopRtCountdown()
-  rtError.value = ''
+  clearRtError()
   rtLoading.value = false
   selectedMonitor.value = null
 }
