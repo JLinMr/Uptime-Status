@@ -6,12 +6,12 @@
     </div>
     <div class="flex items-center gap-3">
       <button @click="refreshData" :disabled="isRefreshing"
-        class="flex items-center gap-2 px-3 h-9 rounded-full transition-all duration-200
+        class="flex shrink-0 items-center justify-center gap-2 w-9 h-9 sm:w-auto sm:px-3 rounded-full transition-all duration-200
           bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400
           shadow-sm shadow-emerald-500/10 dark:shadow-emerald-900/20
           hover:bg-emerald-100 dark:hover:bg-emerald-900/40
           disabled:opacity-75 disabled:cursor-not-allowed disabled:shadow-none">
-        <Icon icon="ph:arrows-counter-clockwise-bold" class="w-4 h-4 transition-all"
+        <Icon icon="ph:arrows-counter-clockwise-bold" class="w-4 h-4 shrink-0 transition-all"
           :class="isRefreshing ? 'animate-spin' : ''" />
         <span class="hidden sm:block text-sm font-medium">{{ t('common.refreshIn') }} {{ formatTime(countdown) }}</span>
       </button>
