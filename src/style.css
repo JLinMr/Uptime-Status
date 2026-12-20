@@ -2,32 +2,33 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 让 --border-progress 可做关键帧插值：0=顶中，1=绕边在底中会合 */
+@property --border-progress {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+/* 红线：顶中左右绕边 → 底中会合 */
 @keyframes border-spin {
-  0% {
-    clip-path: inset(0 100% 100% 0);
-    opacity: 0;
-  }
-  50% {
-    clip-path: inset(0 0 100% 0);
+  from {
+    --border-progress: 0;
     opacity: 1;
   }
-  100% {
-    clip-path: inset(0 0 0 0);
+  to {
+    --border-progress: 1;
     opacity: 1;
   }
 }
 
+/* 绿线：底中原路退回 → 顶中消失 */
 @keyframes border-unspin {
-  0% {
-    clip-path: inset(0 0 0 0);
+  from {
+    --border-progress: 1;
     opacity: 1;
   }
-  50% {
-    clip-path: inset(100% 0 0 0);
-    opacity: 1;
-  }
-  100% {
-    clip-path: inset(100% 0 0 100%);
+  to {
+    --border-progress: 0;
     opacity: 0;
   }
 }
@@ -58,18 +59,36 @@
   }
 
   .animated-border::after {
-    @apply absolute inset-0 rounded-xl border-2 opacity-0 pointer-events-none;
     content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 2px;
+    pointer-events: none;
+    opacity: 0;
+    --border-progress: 0;
+    /* from 0deg = 12 点（顶中）；两侧同时展开，在 180deg（底中）会合 */
+    background: conic-gradient(
+      from 0deg at 50% 50%,
+      var(--border-anim-color, rgb(34 197 94 / 0.5)) 0deg calc(var(--border-progress) * 180deg),
+      transparent calc(var(--border-progress) * 180deg) calc(360deg - var(--border-progress) * 180deg),
+      var(--border-anim-color, rgb(34 197 94 / 0.5)) calc(360deg - var(--border-progress) * 180deg) 360deg
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+            mask-composite: exclude;
   }
 
   /* 只在悬浮时显示进入动画 */
   .animated-border:hover::after {
-    animation: border-spin 0.5s ease-out forwards;
+    animation: border-spin 0.55s ease-out forwards;
   }
   
-  /* 只在悬浮后的元素显示退出动画 */
+  /* 离开时播放退出动画（hovered 必须加在卡片自身，不能是子节点） */
   .animated-border.hovered:not(:hover)::after {
-    animation: border-unspin 0.5s ease-out forwards;
+    animation: border-unspin 0.55s ease-out forwards;
   }
   
   .inner-card {
